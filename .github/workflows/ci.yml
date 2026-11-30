@@ -24,6 +24,10 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
 
+    defaults:
+      run:
+        working-directory: MVVMC-Blueprint
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

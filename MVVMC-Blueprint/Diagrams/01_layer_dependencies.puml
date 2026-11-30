@@ -1,0 +1,128 @@
+@startuml LayerDependencies
+skinparam packageBackgroundColor #F8F9FA
+skinparam packageBorderColor #4A90E2
+skinparam shadowing false
+skinparam roundCorner 8
+
+header MVVM-C Layer Dependencies
+title Clean Architecture & Modular Layer Dependency
+
+package "App / Root Level" #FAF0E6 {
+    [AppContainerView]
+    [AppCoordinator]
+}
+
+package "Catalog Feature (Module 1)" #EBF5FB {
+    package "Catalog UI" {
+        [CatalogContainerView]
+        [ProductListView]
+        [ProductRowView]
+        [ProductDetailView]
+    }
+    package "Catalog Presentation" {
+        [CatalogViewModel]
+        [CatalogCoordinator]
+        [CatalogCoordinatorDelegate] as CatDelegate
+    }
+    package "Catalog Domain" {
+        [FetchProductsUseCaseProtocol] as FetchUseCaseProto
+        [FetchProductsUseCase]
+        [ProductRepositoryProtocol] as ProdRepoProto
+        [Product Model] as Product
+    }
+    package "Catalog Data" {
+        [ProductRepository]
+        [ProductEndpoint]
+        [ProductDTO]
+    }
+}
+
+package "Checkout Feature (Module 2)" #FDF2E9 {
+    package "Checkout UI" {
+        [CheckoutContainerView]
+        [CheckoutInputView]
+        [DiscountView]
+        [PaymentView]
+        [ReceiptView]
+    }
+    package "Checkout Presentation" {
+        [CheckoutCoordinator]
+        [CheckoutCoordinatorProtocol] as CoordProto
+        [CheckoutInputViewModel]
+        [DiscountViewModel]
+        [PaymentViewModel]
+    }
+    package "Checkout Domain" {
+        [OrderRepositoryProtocol] as OrderRepoProto
+        [CalculateDiscountUseCaseProtocol] as CalcDiscountProto
+        [CalculateDiscountUseCase]
+        [ProcessPaymentUseCaseProtocol] as ProcessPayProto
+        [ProcessPaymentUseCase]
+        [Order Model] as Order
+        [Discount Model] as Discount
+        [PaymentResult Model] as PaymentResult
+    }
+    package "Checkout Data" {
+        [OrderRepository]
+        [CheckoutEndpoint]
+        [DummyCartDTO]
+        [OrderDTO]
+    }
+}
+
+package "Core Infrastructure Layer" #F5EEF8 {
+    [NavigationRouter]
+    [NetworkServiceProtocol] as NetProto
+    [URLSessionNetworkService]
+    [APIEndpoint]
+}
+
+' Root Orchestration & Cross-Feature Communication (Zero Direct Feature Coupling)
+[AppContainerView] --> [AppCoordinator]
+[AppCoordinator] --> [CatalogCoordinator]
+[AppCoordinator] ..|> CatDelegate
+[AppCoordinator] --> [CheckoutCoordinator]
+[CatalogCoordinator] --> CatDelegate
+
+' Catalog Feature Internal Flows (Strict Clean Architecture via Use Case)
+[CatalogContainerView] --> [CatalogCoordinator]
+[ProductListView] --> [CatalogViewModel]
+[ProductListView] ..> [ProductRowView]
+[ProductDetailView] --> [CatalogCoordinator]
+[CatalogViewModel] --> FetchUseCaseProto
+[CatalogViewModel] --> [CatalogCoordinator]
+[FetchProductsUseCase] ..|> FetchUseCaseProto
+[FetchProductsUseCase] --> ProdRepoProto
+[ProductRepository] ..|> ProdRepoProto
+[ProductRepository] --> [ProductEndpoint]
+[ProductRepository] --> NetProto
+
+' Checkout Feature Internal Flows (Strict Clean Architecture via Use Cases)
+[CheckoutContainerView] --> [CheckoutCoordinator]
+[CheckoutInputView] --> [CheckoutInputViewModel]
+[DiscountView] --> [DiscountViewModel]
+[PaymentView] --> [PaymentViewModel]
+[ReceiptView] --> [CheckoutCoordinator]
+[CheckoutInputViewModel] ..> CoordProto
+[CheckoutInputViewModel] --> OrderRepoProto
+[DiscountViewModel] ..> CoordProto
+[DiscountViewModel] --> CalcDiscountProto
+[PaymentViewModel] ..> CoordProto
+[PaymentViewModel] --> ProcessPayProto
+[CalculateDiscountUseCase] ..|> CalcDiscountProto
+[ProcessPaymentUseCase] ..|> ProcessPayProto
+[ProcessPaymentUseCase] --> OrderRepoProto
+[CheckoutCoordinator] ..|> CoordProto
+[OrderRepository] ..|> OrderRepoProto
+[OrderRepository] --> [CheckoutEndpoint]
+[OrderRepository] --> NetProto
+
+' Core Infrastructure Conformance
+[CheckoutEndpoint] ..|> [APIEndpoint]
+[ProductEndpoint] ..|> [APIEndpoint]
+[URLSessionNetworkService] ..|> NetProto
+[AppCoordinator] --> [NavigationRouter]
+[CatalogCoordinator] --> [NavigationRouter]
+[CheckoutCoordinator] --> [NavigationRouter]
+
+@enduml
